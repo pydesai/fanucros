@@ -88,8 +88,16 @@ docker run --rm --network host \
 
 3. Run against a real FANUC controller:
 
+> **Prerequisite — `fanuc_rmi` wheel required.**
+> The `fanuc_rmi` Python binding is a **proprietary FANUC module that is NOT included in this
+> repository**. You must obtain it separately from FANUC (contact your FANUC representative or
+> visit the FANUC Developer Portal) before you can connect to real hardware.
+> Once you have the wheel file, mount it into the container as shown below.
+
 ```bash
 docker run --rm --network host \
+  -v /absolute/path/to/fanuc_rmi-<version>-py3-none-any.whl:/opt/fanuc/ext/fanuc_rmi.whl:ro \
+  -e FANUC_RMI_PIP_SPEC=/opt/fanuc/ext/fanuc_rmi.whl \
   -e ROBOT_IP=192.168.1.100 \
   -e ROBOT_RMI_PORT=8193 \
   -e ROBOT_BACKEND=fanuc_rmi \
@@ -102,16 +110,12 @@ docker run --rm --network host \
   fanuc-mqtt-bridge:local
 ```
 
-If `fanuc_rmi` is not already installed in the image, mount a wheel and set:
-
-```bash
--v /absolute/path/to/fanuc_rmi-<version>-py3-none-any.whl:/opt/fanuc/ext/fanuc_rmi.whl:ro \
--e FANUC_RMI_PIP_SPEC=/opt/fanuc/ext/fanuc_rmi.whl
-```
+If the `fanuc_rmi` module is already baked into your image you can omit the `-v` and
+`FANUC_RMI_PIP_SPEC` lines.
 
 Notes:
 
-- `fanuc_rmi` Python binding is required for `ROBOT_BACKEND=fanuc_rmi` and is not provided by this repo.
+- `fanuc_rmi` Python binding is required for `ROBOT_BACKEND=fanuc_rmi` and is **not** provided by this repo. Obtain it from FANUC.
 - `ROBOT_RMI_PORT` is the preferred port variable; `ROBOT_PORT` is accepted as a legacy alias.
 - On Docker Desktop (Windows/macOS), use `MQTT_HOST=host.docker.internal` to reach a broker on the host.
 - If `BRIDGE_CONFIG_FILE` is set, the container uses that file directly.

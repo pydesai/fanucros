@@ -12,7 +12,10 @@
 ## Important backend note
 
 This package expects a Python RMI backend module named `fanuc_rmi` that exposes `RMIConnection`.
-That binding is not provided by this repository.
+**That binding is a proprietary FANUC module that is NOT included in this repository.**
+You must obtain it separately from FANUC (contact your FANUC representative or visit the FANUC
+Developer Portal) before you can connect to real hardware.
+
 For local testing without hardware, set `robot.backend: sim` in config.
 
 ## MQTT topics
@@ -100,31 +103,21 @@ docker run --rm --network host \
 
 ### Run against a FANUC controller
 
-Example for an external host connecting to a FANUC controller and MQTT broker:
+> **Prerequisite — `fanuc_rmi` wheel required.**
+> The `fanuc_rmi` Python binding is a **proprietary FANUC module that is NOT included in
+> this repository**. Before running against real hardware you must obtain the wheel from
+> FANUC (contact your FANUC representative or visit the FANUC Developer Portal) and supply
+> it to the container as shown below.
 
-```bash
-docker run --rm --network host \
-  -e ROBOT_IP=192.168.1.100 \
-  -e ROBOT_RMI_PORT=8193 \
-  -e ROBOT_BACKEND=fanuc_rmi \
-  -e MQTT_HOST=127.0.0.1 \
-  -e MQTT_PORT=1883 \
-  -e MQTT_USERNAME=fanuc \
-  -e MQTT_PASSWORD=fanuc \
-  -e PUBLISH_ROBOT_ID=crx10ia_prod_01 \
-  -e PUBLISH_BASE_TOPIC=fanuc/crx10ia_prod_01 \
-  fanuc-mqtt-bridge:local
-```
-
-If your image does not already include the FANUC Python RMI binding, mount a wheel and let the container install it at startup:
+Mount the wheel and let the container install it at startup:
 
 ```bash
 docker run --rm --network host \
   -v /absolute/path/to/fanuc_rmi-<version>-py3-none-any.whl:/opt/fanuc/ext/fanuc_rmi.whl:ro \
+  -e FANUC_RMI_PIP_SPEC=/opt/fanuc/ext/fanuc_rmi.whl \
   -e ROBOT_IP=192.168.1.100 \
   -e ROBOT_RMI_PORT=8193 \
   -e ROBOT_BACKEND=fanuc_rmi \
-  -e FANUC_RMI_PIP_SPEC=/opt/fanuc/ext/fanuc_rmi.whl \
   -e MQTT_HOST=127.0.0.1 \
   -e MQTT_PORT=1883 \
   -e MQTT_USERNAME=fanuc \
@@ -133,6 +126,9 @@ docker run --rm --network host \
   -e PUBLISH_BASE_TOPIC=fanuc/crx10ia_prod_01 \
   fanuc-mqtt-bridge:local
 ```
+
+If `fanuc_rmi` is already baked into your image you can omit the `-v` and `FANUC_RMI_PIP_SPEC`
+lines.
 
 If `BRIDGE_CONFIG_FILE` is set, the container uses that file directly.
 Otherwise it starts from the template config and applies env var overrides.
@@ -155,7 +151,7 @@ Notes:
 
 - List env vars use comma-separated values, for example: `TELEMETRY_DIGITAL_INPUTS=81,82,83`.
 - `WRITES_STARTUP_ACTIONS_JSON` and `WRITES_CYCLIC_ACTIONS_JSON` must be JSON arrays.
-- `fanuc_rmi` Python binding is not included in this repository. For real-controller polling (`ROBOT_BACKEND=fanuc_rmi`), provide a compatible `fanuc_rmi` module in your image/runtime.
+- `fanuc_rmi` Python binding is a **proprietary FANUC module not included in this repository**. Obtain it from FANUC before using `ROBOT_BACKEND=fanuc_rmi`. Without it, use `ROBOT_BACKEND=sim` or `ROBOT_BACKEND=auto` (falls back to simulator).
 - On startup, the container checks for `fanuc_rmi`. If missing, it can install from `FANUC_RMI_PIP_SPEC`, or from a wheel mounted as `/opt/fanuc/ext/fanuc_rmi*.whl`.
 - With `ROBOT_BACKEND=auto`, the bridge tries `fanuc_rmi` and falls back to simulator if unavailable.
 - `ROBOT_RMI_PORT` is the preferred port variable (`ROBOT_PORT` is a legacy alias).
