@@ -133,6 +133,25 @@ def discover_fanuc_rmi_spec() -> str:
 
 
 def install_fanuc_rmi(spec: str) -> None:
+    # If spec looks like a local path, verify the file exists before attempting pip.
+    spec_path = Path(spec)
+    if spec_path.suffix in {".whl", ".tar.gz"} or spec_path.is_absolute():
+        if not spec_path.exists():
+            raise SystemExit(
+                f"fanuc_rmi wheel not found at `{spec}`.\n"
+                "The `fanuc_rmi` Python binding is a proprietary FANUC module that is NOT\n"
+                "included in this repository. You must obtain it separately from FANUC and\n"
+                "mount it into the container before startup. For example:\n\n"
+                "  docker run ... \\\n"
+                "    -v /path/on/host/fanuc_rmi-<version>-py3-none-any.whl:"
+                "/opt/fanuc/ext/fanuc_rmi.whl:ro \\\n"
+                "    -e FANUC_RMI_PIP_SPEC=/opt/fanuc/ext/fanuc_rmi.whl \\\n"
+                "    ...\n\n"
+                "Contact your FANUC representative or visit the FANUC Developer Portal to\n"
+                "obtain the fanuc_rmi package. Alternatively, set ROBOT_BACKEND=sim to\n"
+                "run without real hardware."
+            )
+
     cmd = [sys.executable, "-m", "pip", "install", "--no-cache-dir"]
     extra_args = os.getenv("FANUC_RMI_PIP_EXTRA_ARGS", "").strip()
     if extra_args:
@@ -155,7 +174,11 @@ def ensure_fanuc_rmi_available(backend: str) -> None:
         try:
             install_fanuc_rmi(spec)
         except subprocess.CalledProcessError as exc:
-            raise SystemExit(f"Failed to install fanuc_rmi from `{spec}`: {exc}") from exc
+            raise SystemExit(
+                f"Failed to install fanuc_rmi from `{spec}`: {exc}\n"
+                "Ensure the wheel file was built for the correct Python version and\n"
+                "architecture (linux/amd64 or linux/arm64) and is not corrupted."
+            ) from exc
 
         if has_fanuc_rmi_module():
             print("fanuc_rmi module installed successfully.")
@@ -163,9 +186,17 @@ def ensure_fanuc_rmi_available(backend: str) -> None:
 
     if backend == "fanuc_rmi":
         raise SystemExit(
-            "ROBOT_BACKEND=fanuc_rmi requires Python module `fanuc_rmi`. "
-            "Provide FANUC_RMI_PIP_SPEC (for example `/opt/fanuc/ext/fanuc_rmi.whl`) "
-            "or mount a wheel to `/opt/fanuc/ext/fanuc_rmi*.whl`."
+            "ROBOT_BACKEND=fanuc_rmi requires the `fanuc_rmi` Python module, which is\n"
+            "NOT included in this repository. Obtain the fanuc_rmi wheel from FANUC\n"
+            "(contact your FANUC representative or the FANUC Developer Portal), then\n"
+            "mount it into the container and point FANUC_RMI_PIP_SPEC at it:\n\n"
+            "  docker run ... \\\n"
+            "    -v /path/on/host/fanuc_rmi-<version>-py3-none-any.whl:"
+            "/opt/fanuc/ext/fanuc_rmi.whl:ro \\\n"
+            "    -e FANUC_RMI_PIP_SPEC=/opt/fanuc/ext/fanuc_rmi.whl \\\n"
+            "    -e ROBOT_BACKEND=fanuc_rmi \\\n"
+            "    ...\n\n"
+            "To run without real hardware, set ROBOT_BACKEND=sim."
         )
 
     print("fanuc_rmi module unavailable; continuing with backend=auto.")
