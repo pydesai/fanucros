@@ -105,9 +105,10 @@ docker run --rm --network host \
 
 > **Prerequisite — `fanuc_rmi` wheel required.**
 > The `fanuc_rmi` Python binding is a **proprietary FANUC module that is NOT included in
-> this repository**. Before running against real hardware you must obtain the wheel from
-> FANUC (contact your FANUC representative or visit the FANUC Developer Portal) and supply
-> it to the container as shown below.
+> this repository** and is not publicly available on PyPI or GitHub. To obtain it, refer to
+> the [FANUC ROS 2 Driver Documentation](https://fanuc-corporation.github.io/fanuc_driver_doc/)
+> or contact your FANUC representative. Once you have the wheel, supply it to the container
+> as shown below.
 
 Mount the wheel and let the container install it at startup:
 
